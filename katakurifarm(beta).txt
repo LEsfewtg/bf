@@ -1,0 +1,514 @@
+print("╔════════════════════════════════════╗")
+print("║   AUTO FARM CAKE PRINCE            ║")
+print("╚════════════════════════════════════╝")
+
+-- ========== CONFIG ==========
+_G.SelectedTeam = "Pirates" -- ĐỔI THÀNH "Marines" NẾU MUỐN
+_G.Auto_Cake_Prince = true
+_G.AcceptQuestC = true
+_G.SelectWeapon = nil
+_G.BringMob = true
+_G.FastAttack = true
+_G.AutoEquipMelee = true
+_G.AutoBuso = true
+
+-- ========== CHỜ GAME LOAD ==========
+print("⏳ Đang chờ game load...")
+repeat task.wait() until game:IsLoaded()
+
+local plr = game.Players.LocalPlayer
+repeat task.wait() until plr
+
+local replicated = game:GetService("ReplicatedStorage")
+local Teams = game:GetService("Teams")
+
+-- ========== TỰ ĐỘNG JOIN TEAM ==========
+print("╔════════════════════════════════════╗")
+print("║      ĐANG JOIN TEAM...             ║")
+print("╚════════════════════════════════════╝")
+
+local teamWanted = _G.SelectedTeam
+
+if plr.Team then
+    print("✅ Đã có team: " .. plr.Team.Name)
+    
+    if plr.Team.Name ~= teamWanted then
+        print("🔄 Đang đổi sang team: " .. teamWanted)
+        
+        repeat task.wait() until replicated:FindFirstChild("Remotes")
+        repeat task.wait() until replicated.Remotes:FindFirstChild("CommF_")
+        
+        task.spawn(function()
+            for i = 1, 10 do
+                task.wait(1)
+                pcall(function()
+                    replicated.Remotes.CommF_:InvokeServer("SetTeam", teamWanted)
+                end)
+                
+                if plr.Team and plr.Team.Name == teamWanted then
+                    print("✅ Đã đổi team thành công: " .. teamWanted)
+                    break
+                end
+            end
+        end)
+    else
+        print("✅ Đã ở đúng team!")
+    end
+else
+    print("⏳ Chưa có team, đang join...")
+    
+    repeat task.wait() until replicated:FindFirstChild("Remotes")
+    repeat task.wait() until replicated.Remotes:FindFirstChild("CommF_")
+    
+    task.spawn(function()
+        for i = 1, 30 do
+            if plr.Team then break end
+            
+            task.wait(1)
+            print("🔄 Lần thử " .. i .. "/30 - Join team: " .. teamWanted)
+            
+            pcall(function()
+                replicated.Remotes.CommF_:InvokeServer("SetTeam", teamWanted)
+            end)
+        end
+    end)
+end
+
+print("⏳ Đang chờ team được set...")
+repeat task.wait(1) until plr.Team
+
+print("╔════════════════════════════════════╗")
+print("║   ✅ ĐÃ CÓ TEAM!                  ║")
+print("║   Team: " .. plr.Team.Name .. string.rep(" ", 24 - #plr.Team.Name) .. "║")
+print("╚════════════════════════════════════╝")
+
+-- ========== CHỜ CHARACTER SPAWN ==========
+print("⏳ Đang chờ character spawn...")
+repeat task.wait() until plr.Character
+repeat task.wait() until plr.Character:FindFirstChild("HumanoidRootPart")
+repeat task.wait() until plr.Character:FindFirstChild("Humanoid")
+
+print("✅ Game sẵn sàng!")
+wait(1)
+
+-- ========== SERVICES ==========
+local TW = game:GetService("TweenService")
+local RunSer = game:GetService("RunService")
+
+-- ========== AUTO EQUIP MELEE ==========
+local function AutoSelectMelee()
+    if not _G.AutoEquipMelee then return end
+    
+    pcall(function()
+        for _, v in pairs(plr.Backpack:GetChildren()) do
+            if v:IsA("Tool") and v.ToolTip == "Melee" then
+                _G.SelectWeapon = v.Name
+                print("🥊 Đã chọn Melee: " .. v.Name)
+                return
+            end
+        end
+        
+        for _, v in pairs(plr.Character:GetChildren()) do
+            if v:IsA("Tool") and v.ToolTip == "Melee" then
+                _G.SelectWeapon = v.Name
+                return
+            end
+        end
+        
+        _G.SelectWeapon = "Combat"
+    end)
+end
+
+-- ========== AUTO BUSO ==========
+local function AutoBuso()
+    if not _G.AutoBuso then return end
+    
+    pcall(function()
+        if not plr.Character:FindFirstChild("HasBuso") then
+            replicated.Remotes.CommF_:InvokeServer("Buso")
+        end
+    end)
+end
+
+spawn(function()
+    while wait(2) do
+        if _G.AutoBuso and _G.Auto_Cake_Prince then
+            AutoBuso()
+        end
+    end
+end)
+
+-- ========== EQUIP WEAPON ==========
+local function EquipWeapon(weaponName)
+    if not weaponName then return end
+    pcall(function()
+        if plr.Backpack:FindFirstChild(weaponName) then
+            plr.Character.Humanoid:EquipTool(plr.Backpack:FindFirstChild(weaponName))
+        end
+    end)
+end
+
+spawn(function()
+    while wait(2) do
+        if _G.AutoEquipMelee and _G.Auto_Cake_Prince then
+            AutoSelectMelee()
+        end
+    end
+end)
+
+-- ========== TWEEN SYSTEM (GIỐNG AUTO FARM) ==========
+local block = Instance.new("Part", workspace)
+block.Size = Vector3.new(5, 1, 5)
+block.Name = "FarmBlock"
+block.Anchored = true
+block.CanCollide = false
+block.CanTouch = false
+block.Transparency = 1
+
+task.spawn(function()
+    repeat task.wait() until plr.Character and plr.Character.PrimaryPart
+    block.CFrame = plr.Character.PrimaryPart.CFrame
+    while task.wait() do
+        pcall(function()
+            if _G.Auto_Cake_Prince then
+                local b = plr.Character and plr.Character.PrimaryPart
+                if b and (b.Position - block.Position).Magnitude <= 200 then
+                    b.CFrame = block.CFrame
+                else
+                    block.CFrame = b.CFrame
+                end
+            end
+        end)
+    end
+end)
+
+function Teleport(target)
+    pcall(function()
+        local character = plr.Character
+        if not character or not character:FindFirstChild("HumanoidRootPart") then
+            return
+        end
+        
+        local distance = (target.Position - block.Position).Magnitude
+        
+        if distance < 10 then
+            block.CFrame = target
+            return
+        end
+        
+        local tweenInfo = TweenInfo.new(distance / 300, Enum.EasingStyle.Linear)
+        local tween = TW:Create(block, tweenInfo, {CFrame = target})
+        
+        if plr.Character.Humanoid.Sit == true then
+            plr.Character.Humanoid.Sit = false
+        end
+        
+        tween:Play()
+    end)
+end
+
+-- ========== BRING MOB ==========
+local function TweenObject(Object, Pos, Speed)
+    Speed = Speed or 350
+    if not Object or not Pos then return end
+    
+    local Distance = (Pos.Position - Object.Position).Magnitude
+    local info = TweenInfo.new(Distance / Speed, Enum.EasingStyle.Linear)
+    local tween = TW:Create(Object, info, {CFrame = Pos})
+    tween:Play()
+end
+
+local function GetMobPosition(EnemiesName)
+    local pos = Vector3.zero
+    local count = 0
+    
+    for _, v in pairs(workspace.Enemies:GetChildren()) do
+        if v.Name == EnemiesName and v:FindFirstChild("HumanoidRootPart") then
+            pos = pos + v.HumanoidRootPart.Position
+            count = count + 1
+        end
+    end
+    
+    if count == 0 then return nil end
+    return pos / count
+end
+
+BringEnemy = function()
+    if not _G.BringMob then return end
+    
+    local enemies = workspace.Enemies:GetChildren()
+    if #enemies == 0 then return end
+    
+    local totalpos = {}
+    
+    for _, v in pairs(enemies) do
+        if not totalpos[v.Name] then
+            totalpos[v.Name] = GetMobPosition(v.Name)
+        end
+    end
+    
+    for _, v in pairs(workspace.Enemies:GetChildren()) do
+        if v:FindFirstChild("Humanoid") and v:FindFirstChild("HumanoidRootPart") then
+            local hrp = v.HumanoidRootPart
+            local humanoid = v.Humanoid
+            
+            if humanoid.Health > 0 and (hrp.Position - plr.Character.HumanoidRootPart.Position).Magnitude <= 350 then
+                local mobPos = totalpos[v.Name]
+                
+                if mobPos then
+                    local TargetCFrame = CFrame.new(mobPos.X, mobPos.Y, mobPos.Z)
+                    local Distance = (hrp.Position - TargetCFrame.Position).Magnitude
+                    
+                    if Distance > 3 and Distance <= 280 then
+                        TweenObject(hrp, TargetCFrame, 300)
+                        
+                        hrp.CanCollide = false
+                        humanoid.WalkSpeed = 0
+                        humanoid.JumpPower = 0
+                        
+                        if humanoid:FindFirstChild("Animator") then
+                            humanoid.Animator:Destroy()
+                        end
+                        
+                        pcall(function()
+                            sethiddenproperty(plr, "SimulationRadius", math.huge)
+                        end)
+                    end
+                end
+            end
+        end
+    end
+end
+
+task.spawn(function()
+    while task.wait(0.1) do
+        if _G.BringMob and _G.Auto_Cake_Prince then
+            pcall(function()
+                BringEnemy()
+            end)
+        end
+    end
+end)
+
+-- ========== FAST ATTACK ==========
+local function IsEntityAlive(entity)
+    if not entity then return false end
+    local humanoid = entity:FindFirstChild("Humanoid")
+    return humanoid and humanoid.Health > 0
+end
+
+local function GetEnemiesInRange(character, range)
+    local enemies = workspace.Enemies:GetChildren()
+    local targets = {}
+    local playerPos = character:GetPivot().Position
+    
+    for _, enemy in ipairs(enemies) do
+        local rootPart = enemy:FindFirstChild("HumanoidRootPart")
+        if rootPart and IsEntityAlive(enemy) then
+            local distance = (rootPart.Position - playerPos).Magnitude
+            if distance <= range then
+                table.insert(targets, enemy)
+            end
+        end
+    end
+    return targets
+end
+
+function AttackNoCoolDown()
+    pcall(function()
+        local character = plr.Character
+        if not character then return end
+        
+        local equippedWeapon = nil
+        for _, item in ipairs(character:GetChildren()) do
+            if item:IsA("Tool") then
+                equippedWeapon = item
+                break
+            end
+        end
+        
+        if not equippedWeapon then return end
+        
+        local enemiesInRange = GetEnemiesInRange(character, 60)
+        if #enemiesInRange == 0 then return end
+        
+        local attackEvent = replicated:FindFirstChild("Modules")
+        if not attackEvent then return end
+        attackEvent = attackEvent:FindFirstChild("Net")
+        if not attackEvent then return end
+        
+        local regAttack = attackEvent:FindFirstChild("RE/RegisterAttack")
+        local regHit = attackEvent:FindFirstChild("RE/RegisterHit")
+        
+        if not regAttack or not regHit then return end
+        
+        local targets, mainTarget = {}, nil
+        for _, enemy in ipairs(enemiesInRange) do
+            if not enemy:GetAttribute("IsBoat") then
+                local parts = {"RightLowerArm", "RightUpperArm", "LeftLowerArm", "LeftUpperArm", "RightHand", "LeftHand"}
+                local head = enemy:FindFirstChild(parts[math.random(#parts)]) or enemy.PrimaryPart
+                if head then
+                    table.insert(targets, {enemy, head})
+                    mainTarget = head
+                end
+            end
+        end
+        
+        if not mainTarget then return end
+        
+        regAttack:FireServer(0)
+        regHit:FireServer(mainTarget, targets)
+    end)
+end
+
+task.spawn(function()
+    RunSer.Heartbeat:Connect(function()
+        if _G.FastAttack and _G.Auto_Cake_Prince then
+            AttackNoCoolDown()
+        end
+    end)
+end)
+
+-- ========== NO CLIP ==========
+task.spawn(function()
+    while task.wait() do
+        pcall(function()
+            if _G.Auto_Cake_Prince then
+                for _, part in pairs(plr.Character:GetDescendants()) do
+                    if part:IsA("BasePart") then
+                        part.CanCollide = false
+                    end
+                end
+            end
+        end)
+    end
+end)
+
+-- ========== ANTI FALL ==========
+task.spawn(function()
+    while task.wait() do
+        pcall(function()
+            if _G.Auto_Cake_Prince and plr.Character:FindFirstChild("Humanoid") then
+                local hum = plr.Character.Humanoid
+                if hum.Health > 0 then
+                    hum:ChangeState(11)
+                    hum.PlatformStand = false
+                end
+            end
+        end)
+    end
+end)
+
+-- ========== GET ENEMY ==========
+local function GetConnectionEnemies(a)
+    for i, v in pairs(replicated:GetChildren()) do
+        if v:IsA("Model") and ((typeof(a) == "table" and table.find(a, v.Name)) or v.Name == a) and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            return v
+        end
+    end
+    for i, v in next, workspace.Enemies:GetChildren() do
+        if v:IsA("Model") and ((typeof(a) == "table" and table.find(a, v.Name)) or v.Name == a) and v:FindFirstChild("Humanoid") and v.Humanoid.Health > 0 then
+            return v
+        end
+    end
+end
+
+-- ========== KHỞI ĐỘNG ==========
+print("⏳ Đang khởi động...")
+
+if _G.AutoEquipMelee then
+    AutoSelectMelee()
+end
+
+wait(1)
+
+if _G.AutoBuso then
+    AutoBuso()
+end
+
+-- ========== MAIN LOOP ==========
+spawn(function()
+    while wait() do
+        if _G.Auto_Cake_Prince then
+            pcall(function()
+                local player = plr
+                local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+                local questUI = player.PlayerGui.Main.Quest
+                local enemies = workspace.Enemies
+                local bigMirror = workspace.Map.CakeLoaf.BigMirror
+                
+                if not root then return end
+                
+                -- KIỂM TRA BigMirror
+                if not bigMirror:FindFirstChild("Other") then
+                    Teleport(CFrame.new(-2077, 252, -12373))
+                end
+                
+                -- NẾU BigMirror BẬT HOẶC CÓ CAKE PRINCE
+                if bigMirror.Other.Transparency == 0 or enemies:FindFirstChild("Cake Prince") then
+                    local v = GetConnectionEnemies("Cake Prince")
+                    if v then
+                        repeat
+                            wait()
+                            EquipWeapon(_G.SelectWeapon)
+                            Teleport(v.HumanoidRootPart.CFrame * CFrame.new(0, 30, 0))
+                        until not _G.Auto_Cake_Prince or not v.Parent or v.Humanoid.Health <= 0
+                    else
+                        if bigMirror.Other.Transparency == 0 and (CFrame.new(-1990.67, 4533, -14973.67).Position - root.Position).Magnitude >= 2000 then
+                            Teleport(CFrame.new(-2151.82, 149.32, -12404.91))
+                        end
+                    end
+                else
+                    -- FARM MOB ĐỂ SPAWN CAKE PRINCE
+                    local CakePrince = {
+                        "Cookie Crafter",
+                        "Cake Guard",
+                        "Baking Staff",
+                        "Head Baker"
+                    }
+                    
+                    local v = GetConnectionEnemies(CakePrince)
+                    if v then
+                        -- TỰ ĐỘNG NHẬN QUEST
+                        if _G.AcceptQuestC and not questUI.Visible then
+                            local questPos = CFrame.new(-1927.92, 37.8, -12842.54)
+                            Teleport(questPos)
+                            
+                            task.wait(2)
+                            
+                            local randomQuest = math.random(1, 4)
+                            local questData = {
+                                [1] = {"StartQuest", "CakeQuest2", 2},
+                                [2] = {"StartQuest", "CakeQuest2", 1},
+                                [3] = {"StartQuest", "CakeQuest1", 1},
+                                [4] = {"StartQuest", "CakeQuest1", 2}
+                            }
+                            
+                            pcall(function()
+                                replicated.Remotes.CommF_:InvokeServer(unpack(questData[randomQuest]))
+                            end)
+                        end
+                        
+                        -- FARM MOB
+                        repeat
+                            wait()
+                            EquipWeapon(_G.SelectWeapon)
+                            Teleport(v.HumanoidRootPart.CFrame * CFrame.new(0, 30, 0))
+                        until not _G.Auto_Cake_Prince or v.Humanoid.Health <= 0 or bigMirror.Other.Transparency == 0 or (_G.AcceptQuestC and not questUI.Visible)
+                    else
+                        Teleport(CFrame.new(-2077, 252, -12373))
+                    end
+                end
+            end)
+        end
+    end
+end)
+
+-- ========== HOÀN TẤT ==========
+print("╔════════════════════════════════════╗")
+print("║   ✅ SCRIPT HOẠT ĐỘNG!            ║")
+print("╚════════════════════════════════════╝")
+print("👥 Team: " .. plr.Team.Name)
+print("🎯 Target: Cake Prince")
+print("📋 Auto Quest: " .. tostring(_G.AcceptQuestC))
+print("════════════════════════════════════")
